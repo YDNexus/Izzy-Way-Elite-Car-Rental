@@ -10,8 +10,14 @@ Built with React, Vite, and Tailwind CSS v4.
 
 **Public site**
 - Hero with animated Gulf Coast styling (sun, waves, license-plate price tags)
-- Fleet grid with type + location filters and real daily rates
-- Booking modal with date picker and live price total
+- Fleet grid (10 seed vehicles) with type + location filters and real daily rates;
+  each car gets an illustrated Gulf Coast picture until a real photo URL is set
+  in the owner portal
+- Coverage options: three insurance tiers, selectable in the booking flow and
+  included in the live price total
+- Reviews section — **the seeded testimonials are sample placeholders; replace
+  them with real customer reviews in `REVIEWS` in `src/App.jsx`**
+- Booking modal with date picker, coverage selector, and live price total
 - Locations, FAQ, and SEO-friendly copy for the Bradenton–Tampa market
 
 **Owner portal** (click "Owner portal" · demo passcode: `1234`)

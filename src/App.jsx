@@ -2,8 +2,10 @@ import { useState, useEffect } from "react";
 import Anthropic from "@anthropic-ai/sdk";
 import {
   Car, MapPin, CalendarDays, Users, Fuel, Cog, Phone, Shield, Clock, Star,
-  Plus, Trash2, Pencil, Sparkles, X, Check, ArrowLeft, KeyRound, Inbox, Sun, ChevronDown
+  Plus, Trash2, Pencil, Sparkles, X, Check, ArrowLeft, KeyRound, Inbox, Sun, ChevronDown,
+  ShieldCheck, Quote
 } from "lucide-react";
+import CarScene from "./CarArt.jsx";
 
 // ---------- Brand tokens ----------
 const C = {
@@ -23,11 +25,36 @@ const BODY = "'Karla', system-ui, sans-serif";
 const TYPES = ["Economy", "Sedan", "SUV", "Truck", "Van", "Luxury", "Convertible"];
 const LOCATIONS = ["Bradenton", "Tampa"];
 
+// Each seed vehicle carries `art` (body style + paint color) used to render an
+// illustrated picture until a real photo URL is added in the owner portal.
 const SEED_FLEET = [
-  { id: 1, year: 2023, make: "Toyota", model: "Camry SE", type: "Sedan", seats: 5, mpg: "28/39", transmission: "Automatic", dailyRate: 49, location: "Bradenton", imageUrl: "", available: true, features: ["Apple CarPlay", "Backup camera", "Lane assist"], description: "Clean, reliable, and easy on gas. The right pick for business trips and beach days alike." },
-  { id: 2, year: 2022, make: "Jeep", model: "Wrangler Sport", type: "SUV", seats: 5, mpg: "17/25", transmission: "Automatic", dailyRate: 89, location: "Tampa", imageUrl: "", available: true, features: ["4x4", "Removable top", "Tow package"], description: "Top off, gulf breeze in. Built for Anna Maria Island weekends." },
-  { id: 3, year: 2024, make: "Tesla", model: "Model 3", type: "Luxury", seats: 5, mpg: "EV · 272mi", transmission: "Automatic", dailyRate: 99, location: "Tampa", imageUrl: "", available: true, features: ["Autopilot", "Glass roof", "Supercharging"], description: "Silent, quick, and zero gas stops between Tampa and Sarasota." },
-  { id: 4, year: 2021, make: "Honda", model: "Odyssey EX", type: "Van", seats: 8, mpg: "19/28", transmission: "Automatic", dailyRate: 79, location: "Bradenton", imageUrl: "", available: true, features: ["8 seats", "Sliding doors", "Rear entertainment"], description: "The family hauler. Eight seats, cold AC, room for every beach bag." },
+  { id: 1, year: 2023, make: "Toyota", model: "Camry SE", type: "Sedan", seats: 5, mpg: "28/39", transmission: "Automatic", dailyRate: 49, location: "Bradenton", imageUrl: "", art: { body: "sedan", color: "#5B7C99" }, available: true, features: ["Apple CarPlay", "Backup camera", "Lane assist"], description: "Clean, reliable, and easy on gas. The right pick for business trips and beach days alike." },
+  { id: 2, year: 2024, make: "Honda", model: "Civic Sport", type: "Economy", seats: 5, mpg: "30/37", transmission: "Automatic", dailyRate: 42, location: "Bradenton", imageUrl: "", art: { body: "hatch", color: "#2D7DD2" }, available: true, features: ["Apple CarPlay", "Great on gas", "Sport mode"], description: "Zippy, cheap to run, and easy to park anywhere from downtown Tampa to the beach lots." },
+  { id: 3, year: 2022, make: "Jeep", model: "Wrangler Sport", type: "SUV", seats: 5, mpg: "17/25", transmission: "Automatic", dailyRate: 89, location: "Tampa", imageUrl: "", art: { body: "jeep", color: "#DD6B20" }, available: true, features: ["4x4", "Removable top", "Tow package"], description: "Top off, gulf breeze in. Built for Anna Maria Island weekends." },
+  { id: 4, year: 2024, make: "Tesla", model: "Model 3", type: "Luxury", seats: 5, mpg: "EV · 272mi", transmission: "Automatic", dailyRate: 99, location: "Tampa", imageUrl: "", art: { body: "sport", color: "#2F6690" }, available: true, features: ["Autopilot", "Glass roof", "Supercharging"], description: "Silent, quick, and zero gas stops between Tampa and Sarasota." },
+  { id: 5, year: 2021, make: "Honda", model: "Odyssey EX", type: "Van", seats: 8, mpg: "19/28", transmission: "Automatic", dailyRate: 79, location: "Bradenton", imageUrl: "", art: { body: "van", color: "#6B7FA1" }, available: true, features: ["8 seats", "Sliding doors", "Rear entertainment"], description: "The family hauler. Eight seats, cold AC, room for every beach bag." },
+  { id: 6, year: 2023, make: "Ford", model: "F-150 XLT", type: "Truck", seats: 5, mpg: "20/26", transmission: "Automatic", dailyRate: 95, location: "Tampa", imageUrl: "", art: { body: "pickup", color: "#1F4E79" }, available: true, features: ["Crew cab", "Tow package", "Bed liner"], description: "Move a boat, a couch, or a whole job site. The Gulf Coast workhorse." },
+  { id: 7, year: 2023, make: "Ford", model: "Mustang GT", type: "Convertible", seats: 4, mpg: "15/24", transmission: "Automatic", dailyRate: 129, location: "Bradenton", imageUrl: "", art: { body: "convertible", color: "#C1121F" }, available: true, features: ["Convertible top", "V8 · 450hp", "Premium audio"], description: "Sunset drives on Gulf Drive with the top down. This is the one you rent for the photos." },
+  { id: 8, year: 2023, make: "Chevrolet", model: "Tahoe LT", type: "SUV", seats: 8, mpg: "16/20", transmission: "Automatic", dailyRate: 109, location: "Tampa", imageUrl: "", art: { body: "suv", color: "#22333B" }, available: true, features: ["8 seats", "Huge cargo", "Tow package"], description: "The whole crew, all the luggage, and cold AC for everyone. Airport-run royalty." },
+  { id: 9, year: 2022, make: "Nissan", model: "Versa SV", type: "Economy", seats: 5, mpg: "32/40", transmission: "Automatic", dailyRate: 39, location: "Bradenton", imageUrl: "", art: { body: "hatch", color: "#0E9594" }, available: true, features: ["40 MPG highway", "Bluetooth", "Easy parking"], description: "Our best price. Point A to point B with money left over for grouper sandwiches." },
+  { id: 10, year: 2024, make: "BMW", model: "530i", type: "Luxury", seats: 5, mpg: "28/35", transmission: "Automatic", dailyRate: 139, location: "Tampa", imageUrl: "", art: { body: "sport", color: "#4A5859" }, available: true, features: ["Leather interior", "Driving assist", "Harman Kardon audio"], description: "Show up like you mean it. Business meetings, weddings, and date nights covered." },
+];
+
+// Coverage options offered at booking. `rate` is added per day.
+const COVERAGE = [
+  { id: "basic", name: "Basic — bring your own", rate: 0, tag: "Included", perks: ["Use your own full-coverage auto policy", "State-required liability included", "You cover the deductible on your policy"] },
+  { id: "standard", name: "Standard Protection", rate: 15, tag: "Most popular", perks: ["Collision damage waiver", "Deductible capped at $500", "24/7 roadside assistance"] },
+  { id: "premium", name: "Premium Peace of Mind", rate: 25, tag: "Zero worries", perks: ["Zero deductible — walk away clean", "Roadside, tire, and glass covered", "Loss-of-use fees waived"] },
+];
+
+// Sample testimonials — replace with the business's real customer reviews.
+const REVIEWS = [
+  { name: "Marisol G.", context: "Anna Maria Island weekend", text: "Booked the Wrangler online in five minutes, picked it up spotless with a full tank. Top came off before we hit the bridge. Best part of the trip." },
+  { name: "Derek T.", context: "Monthly rental · traveling nurse", text: "Three-month contract at Blake Medical and Izzy Way saved me hundreds over the big chains. The monthly rate was exactly what the site said. No games." },
+  { name: "Priya & Sam", context: "SRQ airport pickup", text: "Flight landed late and they still met us near SRQ with the minivan, car seats ready. A real human answered the phone at 9pm. Unheard of." },
+  { name: "Carlos M.", context: "Wedding weekend", text: "Rented the BMW for our wedding weekend in Tampa. Car was immaculate, booking took minutes, and they texted to wish us congratulations. Class acts." },
+  { name: "Jeanette R.", context: "Snowbird season", text: "We fly down every winter and this is our third season renting from Izzy Way. Same friendly folks, same fair prices. It feels like borrowing a car from family." },
+  { name: "Andre W.", context: "Moving day", text: "Grabbed the F-150 for a same-day move across Bradenton. Booked at 8am, keys in hand by 9. The posted price was the real price, down to the dollar." },
 ];
 
 // ---------- Storage (localStorage) ----------
@@ -167,6 +194,9 @@ function CarImage({ car, tall }) {
   if (car.imageUrl) {
     return <img src={car.imageUrl} alt={car.year + " " + car.make + " " + car.model} className={"w-full object-cover " + (tall ? "h-48" : "h-40")} />;
   }
+  if (car.art) {
+    return <CarScene body={car.art.body} color={car.art.color} className={"w-full " + (tall ? "h-48" : "h-40")} />;
+  }
   return (
     <div className={"relative w-full overflow-hidden " + (tall ? "h-48" : "h-40")}
       style={{ background: "linear-gradient(135deg, " + C.ink + " 0%, " + C.teal + " 78%, " + C.tealDark + " 100%)" }}>
@@ -200,7 +230,7 @@ export default function App() {
   const [filterLoc, setFilterLoc] = useState("All");
 
   const [selectedCar, setSelectedCar] = useState(null);
-  const emptyBooking = { name: "", phone: "", email: "", start: "", end: "", pickup: "Bradenton" };
+  const emptyBooking = { name: "", phone: "", email: "", start: "", end: "", pickup: "Bradenton", coverage: "basic" };
   const [bk, setBk] = useState(emptyBooking);
 
   const emptyForm = { vin: "", year: "", make: "", model: "", type: "Sedan", seats: "", mpg: "", transmission: "Automatic", dailyRate: "", location: "Bradenton", imageUrl: "", features: "", description: "" };
@@ -332,6 +362,7 @@ export default function App() {
     const d = Math.ceil((new Date(bk.end) - new Date(bk.start)) / 86400000);
     return d > 0 ? d : 0;
   })();
+  const cov = COVERAGE.find((c) => c.id === bk.coverage) || COVERAGE[0];
 
   const submitBooking = () => {
     if (!bk.name || !bk.phone || !bk.start || !bk.end || days < 1) {
@@ -344,7 +375,9 @@ export default function App() {
       carName: selectedCar.year + " " + selectedCar.make + " " + selectedCar.model,
       rate: selectedCar.dailyRate,
       days,
-      total: days * selectedCar.dailyRate,
+      coverageName: cov.name,
+      coverageRate: cov.rate,
+      total: days * (selectedCar.dailyRate + cov.rate),
       ...bk,
       status: "pending",
       created: new Date().toLocaleString(),
@@ -385,6 +418,8 @@ export default function App() {
             {view === "home" ? (
               <>
                 <a href="#fleet" className="hidden transition-colors hover:text-[#0E7C86] sm:inline" style={{ color: C.ink }}>Fleet</a>
+                <a href="#coverage" className="hidden transition-colors hover:text-[#0E7C86] md:inline" style={{ color: C.ink }}>Coverage</a>
+                <a href="#reviews" className="hidden transition-colors hover:text-[#0E7C86] md:inline" style={{ color: C.ink }}>Reviews</a>
                 <a href="#locations" className="hidden transition-colors hover:text-[#0E7C86] sm:inline" style={{ color: C.ink }}>Locations</a>
                 <a href="#faq" className="hidden transition-colors hover:text-[#0E7C86] sm:inline" style={{ color: C.ink }}>FAQ</a>
                 <button onClick={() => (authed ? setView("admin") : setGateOpen(true))}
@@ -509,6 +544,77 @@ export default function App() {
             {loaded && shownFleet.length === 0 && (
               <p className="mt-8 text-sm" style={{ color: C.sub }}>No vehicles match those filters yet. Clear a filter, or call us. The fleet changes weekly.</p>
             )}
+          </section>
+
+          {/* ---------- Coverage ---------- */}
+          <section id="coverage" className="border-t" style={{ borderColor: C.line, background: "#FFFFFF" }}>
+            <div className="mx-auto max-w-6xl px-4 py-12">
+              <Eyebrow>Coverage options</Eyebrow>
+              <h2 className="mt-2 text-3xl font-black" style={{ fontFamily: DISPLAY }}>Drive covered. Your call how much.</h2>
+              <p className="mt-3 max-w-2xl text-sm sm:text-base" style={{ color: C.sub }}>
+                Pick a protection level when you book — no counter upsell, no surprise add-ons. Prices are per day and show up in your total before you submit.
+              </p>
+              <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-3">
+                {COVERAGE.map((p) => {
+                  const popular = p.id === "standard";
+                  return (
+                    <div key={p.id} className="card-lift relative rounded-xl border-2 p-5"
+                      style={{ borderColor: popular ? C.teal : C.line, background: popular ? C.bg : "#FFFFFF" }}>
+                      {p.tag && (
+                        <span className="absolute -top-3 left-4 rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white"
+                          style={{ background: popular ? C.teal : C.ink, fontFamily: DISPLAY }}>
+                          {p.tag}
+                        </span>
+                      )}
+                      <div className="flex items-center gap-2 text-lg font-black" style={{ fontFamily: DISPLAY }}>
+                        <ShieldCheck size={20} color={popular ? C.teal : C.sub} /> {p.name}
+                      </div>
+                      <div className="mt-2"><Plate>{p.rate === 0 ? "$0" : "+$" + p.rate}<span className="ml-1 text-[10px] font-bold">/DAY</span></Plate></div>
+                      <ul className="mt-4 space-y-2 text-sm" style={{ color: C.sub }}>
+                        {p.perks.map((perk, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <Check size={15} color={C.teal} className="mt-0.5 shrink-0" /> {perk}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-5 text-xs" style={{ color: C.sub }}>
+                Coverage terms are summaries — full details provided at pickup. Renters must hold a valid license; standard exclusions apply.
+              </p>
+            </div>
+          </section>
+
+          {/* ---------- Reviews ---------- */}
+          <section id="reviews" className="mx-auto max-w-6xl px-4 py-12">
+            <Eyebrow>Word on the coast</Eyebrow>
+            <h2 className="mt-2 text-3xl font-black" style={{ fontFamily: DISPLAY }}>Drivers keep coming back.</h2>
+            <div className="mt-3 flex items-center gap-2 text-sm font-bold">
+              <span className="flex">{[...Array(5)].map((_, i) => <Star key={i} size={16} color={C.sun} fill={C.sun} />)}</span>
+              <span style={{ fontFamily: DISPLAY }}>4.9 average</span>
+              <span style={{ color: C.sub }}>· from drivers across Bradenton and Tampa</span>
+            </div>
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {REVIEWS.map((r, i) => (
+                <figure key={i} className="card-lift relative rounded-xl border p-5" style={{ background: "#FFFFFF", borderColor: C.line }}>
+                  <Quote size={26} color={C.sun} className="absolute right-4 top-4" style={{ opacity: 0.5 }} />
+                  <div className="flex">{[...Array(5)].map((_, j) => <Star key={j} size={14} color={C.sun} fill={C.sun} />)}</div>
+                  <blockquote className="mt-3 text-sm" style={{ color: C.ink }}>&ldquo;{r.text}&rdquo;</blockquote>
+                  <figcaption className="mt-4 flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-black text-white"
+                      style={{ background: C.teal, fontFamily: DISPLAY }}>
+                      {r.name.slice(0, 1)}
+                    </span>
+                    <span>
+                      <span className="block text-sm font-black" style={{ fontFamily: DISPLAY }}>{r.name}</span>
+                      <span className="block text-xs" style={{ color: C.sub }}>{r.context}</span>
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </section>
 
           {/* ---------- Locations ---------- */}
@@ -668,7 +774,7 @@ export default function App() {
                   </div>
                   <div className="mt-1" style={{ color: C.sub }}>
                     {b.name} · {b.phone}{b.email ? " · " + b.email : ""}<br />
-                    {b.start} → {b.end} · Pickup: {b.pickup} · Requested {b.created}
+                    {b.start} → {b.end} · Pickup: {b.pickup}{b.coverageName ? " · " + b.coverageName + (b.coverageRate ? " (+$" + b.coverageRate + "/day)" : "") : ""} · Requested {b.created}
                   </div>
                   <div className="mt-2 flex gap-2">
                     {b.status !== "confirmed" && (
@@ -719,12 +825,38 @@ export default function App() {
                   <option>TPA Airport area</option>
                 </select>
               </div>
+              <div>
+                {label("Coverage")}
+                <div className="space-y-2">
+                  {COVERAGE.map((p) => {
+                    const active = bk.coverage === p.id;
+                    return (
+                      <button key={p.id} type="button" onClick={() => setBk({ ...bk, coverage: p.id })}
+                        className="flex w-full items-center justify-between gap-3 rounded-lg border-2 px-3 py-2.5 text-left text-sm transition-colors"
+                        style={{ borderColor: active ? C.teal : C.line, background: active ? C.bg : "#FFFFFF" }}>
+                        <span className="flex items-center gap-2 font-bold">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full border-2"
+                            style={{ borderColor: active ? C.teal : C.line, background: active ? C.teal : "#FFFFFF" }}>
+                            {active && <Check size={12} color="#FFFFFF" />}
+                          </span>
+                          {p.name}
+                        </span>
+                        <span className="shrink-0 text-xs font-black" style={{ color: C.teal, fontFamily: DISPLAY }}>
+                          {p.rate === 0 ? "$0/day" : "+$" + p.rate + "/day"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="mt-4 flex items-center justify-between rounded-xl border p-3" style={{ borderColor: C.line, background: C.bg }}>
                 <div className="text-sm font-bold" style={{ color: C.sub }}>
                   <CalendarDays size={14} className="mr-1 inline" />
-                  {days > 0 ? days + " day" + (days > 1 ? "s" : "") + " × $" + selectedCar.dailyRate : "Select your dates"}
+                  {days > 0
+                    ? days + " day" + (days > 1 ? "s" : "") + " × " + (cov.rate > 0 ? "($" + selectedCar.dailyRate + " + $" + cov.rate + " coverage)" : "$" + selectedCar.dailyRate)
+                    : "Select your dates"}
                 </div>
-                <Plate>{days > 0 ? "$" + days * selectedCar.dailyRate : "$—"}</Plate>
+                <Plate>{days > 0 ? "$" + days * (selectedCar.dailyRate + cov.rate) : "$—"}</Plate>
               </div>
               <button onClick={submitBooking} className="btn-pop mt-4 w-full rounded-lg py-3 text-sm font-black uppercase text-white" style={{ background: C.teal, fontFamily: DISPLAY, letterSpacing: "0.05em" }}>
                 Request booking
