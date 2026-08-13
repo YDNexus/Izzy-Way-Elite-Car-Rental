@@ -1,16 +1,24 @@
 # Izzy Way Elite Car Rental
 
-Premium luxury and exotic car rental website. Drive the extraordinary.
+Locally owned car rental website for the Florida Gulf Coast (Bradenton · Tampa).
+Customers browse the real fleet with posted daily rates and request bookings
+online; the owner manages inventory and booking requests from a built-in portal.
 
-Built with React, Vite, Tailwind CSS v4, and React Router.
+Built with React, Vite, and Tailwind CSS v4.
 
-## Pages
+## Features
 
-- **Home** — hero, featured vehicles, service perks, how it works, CTA
-- **Fleet** — full vehicle collection with category filtering (Exotic, Luxury Sedan, SUV, Convertible)
-- **Booking** — reservation form with live price estimate and vehicle pre-selection
-- **About** — company story and values
-- **Contact** — contact form and business info
+**Public site**
+- Hero with animated Gulf Coast styling (sun, waves, license-plate price tags)
+- Fleet grid with type + location filters and real daily rates
+- Booking modal with date picker and live price total
+- Locations, FAQ, and SEO-friendly copy for the Bradenton–Tampa market
+
+**Owner portal** (click "Owner portal" · demo passcode: `1234`)
+- Add / edit / remove vehicles; toggle Available / Rented
+- AI "Auto-fill details": enter a VIN or year/make/model and Claude fills in
+  specs, features, and a listing description (optional — needs an API key)
+- Booking request inbox: confirm or remove incoming requests
 
 ## Development
 
@@ -19,6 +27,26 @@ npm install
 npm run dev
 ```
 
+## AI auto-fill setup (optional)
+
+Copy `.env.example` to `.env` and set `VITE_ANTHROPIC_API_KEY`. Without a key,
+the button shows a friendly message and everything else works normally.
+
+> **Security note:** a `VITE_` key is embedded in the public JS bundle, so
+> anyone can extract it from a deployed site. Use a key you're willing to
+> expose (low spend limit), or route the call through a small backend/serverless
+> function for production.
+
+## Data & auth notes
+
+- Fleet and bookings are stored in the browser's **localStorage** — data is
+  per-browser and per-device. For a real multi-device business flow, wire
+  `loadKey`/`saveKey` in `src/App.jsx` to a backend or hosted database.
+- The owner portal passcode (`1234`) is a client-side demo gate, not real
+  security. Change it in `src/App.jsx` and add real auth before relying on it.
+- The address, phone number, and email in the footer are placeholders — swap in
+  the real business details.
+
 ## Production build
 
 ```bash
@@ -26,5 +54,4 @@ npm run build
 npm run preview
 ```
 
-The site is a fully static SPA — the `dist/` output can be deployed to any
-static host (Vercel, Netlify, GitHub Pages, etc.).
+`dist/` is a static site deployable to Vercel, Netlify, GitHub Pages, etc.
